@@ -249,7 +249,7 @@ function findForm() {
   <fieldset class="w6" style="border:0;padding:0;margin:0"><legend class="lab" style="margin-bottom:9px">Which kind of buyer?</legend><div class="types">${TYPES.map(([t, d]) => `<label title="${d}"><input type="checkbox" name="types" value="${t}" ${l.types.includes(t) ? 'checked' : ''}>${t}</label>`).join('')}</div></fieldset>
   <label class="w3">Your email<input name="email" type="email" required value="${esc(m.email)}" placeholder="you@yourcompany.com"></label><label class="w3">How many buyers?<select name="count">${[5, 10, 25, 50].map(n => `<option ${n === +l.count ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
   <div class="w6 row"><button class="btn main big" ${dis}>Find buyers</button><button class="btn big" name="how" value="map" ${dis}>Quick map search</button></div>
-  <p class="w6 small soft">${ready() ? 'Find buyers searches the web and reads each company\'s website, so 10 buyers can take a few minutes. ' : engine.checking ? '' : 'Find buyers needs Claude, which is off right now. '}Quick map search is free and fast but rarely has emails.</p></form>`;
+  <p class="w6 small soft">${ready() ? 'Find buyers searches the web and reads each company\'s website, so 10 buyers take about 3 minutes. ' : engine.checking ? '' : 'Find buyers needs Claude, which is off right now. '}Quick map search is free and fast but rarely has emails.</p></form>`;
 }
 function foundBox() {
   const list = ui.batch.map(buyer).filter(Boolean); if (!list.length) return '';
