@@ -1,5 +1,6 @@
-import { TYPES, STAGES, COUNTRIES, STRICT, FIELDS, DAY, uid, esc, safeUrl, validEmail, domain, isKnown, parseCSV, parseXLSX, guessColumns, headerRow, rowsToBuyers, signature, fullBody, plainMail, rawMail, counts, dueMails, mapQuery, mapScore } from './lib.js?v=4';
-import { MP, MA, MF, mInput, mChange, outboundHome, inboundHome, inboundCard, inboundTodo, waiting, newEnquiries, postsDue, checkList, risks } from './more.js?v=4';
+import { TYPES, STAGES, COUNTRIES, STRICT, FIELDS, DAY, uid, esc, safeUrl, validEmail, domain, isKnown, parseCSV, parseXLSX, guessColumns, headerRow, rowsToBuyers, signature, fullBody, plainMail, rawMail, counts, dueMails, mapQuery, mapScore } from './lib.js?v=5';
+import { MP, MA, MF, mInput, mChange, outboundHome, inboundHome, inboundCard, inboundTodo, waiting, newEnquiries, postsDue, checkList, risks } from './more.js?v=5';
+import { startTour, firstTour, tourOpen } from './tour.js?v=5';
 export { S, ui, job, $, $$, esc, save, toast, many, when, buyer, draw, dialog, confirmBox, download, head, empty, jobBox, runJob, ready, ping, how, addBuyer, companyBox, inp, canMail, engine, api, DAY, box };
 
 const KEY = 'buyerdesk.v1', ENGINE = location.hostname === '127.0.0.1' ? '' : 'http://127.0.0.1:8770';
@@ -229,7 +230,7 @@ function side() {
   $('#sections').innerHTML = SECTIONS.map(s => `<a href="#${s[0]}" ${s === sec ? 'aria-current="true"' : ''}>${s[1]}</a>`).join('');
   $('#shell').classList.toggle('solo', !sec?.[2].length);
   $('#nav').innerHTML = (sec?.[2] || []).map(([k, n]) => `<a href="#${k}" ${at === k ? 'aria-current="page"' : ''}>${n}${nums[k] ? `<span class="n">${nums[k]}</span>` : ''}</a>`).join('');
-  $('#link').innerHTML = (ready() ? '<span>Claude is on</span>' : engine.on ? '<span>Claude needs sign-in</span><button class="btn sm" data-do="login">Sign in</button>' : engine.checking ? '<span>Checking Claude</span>' : '<span>Claude is off</span><button class="btn sm" data-do="how">Turn on</button>') + `<a href="#settings" ${at === 'settings' ? 'aria-current="page"' : ''}>Settings</a>`;
+  $('#link').innerHTML = (ready() ? '<span class="on">Claude is on</span>' : engine.on ? '<span>Claude needs sign-in</span><button class="btn sm" data-do="login">Sign in</button>' : engine.checking ? '<span>Checking Claude</span>' : '<span>Claude is off</span><button class="btn sm" data-do="how">Turn on</button>') + '<button class="txt" data-do="tour">How to use</button>' + `<a href="#settings" ${at === 'settings' ? 'aria-current="page"' : ''}>Settings</a>`;
 }
 function draw() {
   dirty = false;
@@ -382,6 +383,7 @@ const A = {
   mailOne: e => mailChoice([buyer(e.dataset.id)]),
   writeIdle: () => writeChoice(S.buyers.filter(b => canMail(b) && !b.mails.length && !b.replyAt)), mailIdle: () => mailChoice(S.buyers.filter(b => !b.email && b.stage === 'new')),
   writeOne: e => { $('#dlg').close(); writeChoice([buyer(e.dataset.id)]); },
+  tour: () => startTour(true),
   goFind: () => { location.hash = 'find'; }, goReplies: () => { location.hash = 'replies'; }, goEnquiries: () => { location.hash = 'enquiries'; },
   goDraft: () => { ui.pick.clear(); ui.box = 'draft'; location.hash = 'emails'; }, goReady: () => { ui.pick.clear(); ui.box = 'ready'; location.hash = 'emails'; }, goDue: () => { ui.pick.clear(); ui.box = 'due'; location.hash = 'emails'; },
   status: e => { ui.pick.clear(); ui.box = e.dataset.k === 'failed' ? 'failed' : 'sent'; location.hash = 'emails'; },
@@ -436,7 +438,7 @@ let drag = null;
 document.addEventListener('dragstart', e => { drag = e.target.closest?.('.tile')?.dataset.id; });
 document.addEventListener('dragover', e => { const z = e.target.closest?.('.col,#drop'); $$('.over').forEach(x => x !== z && x.classList.remove('over')); if (z) { e.preventDefault(); z.classList.add('over'); } });
 document.addEventListener('drop', e => { const z = e.target.closest?.('.col,#drop'); if (!z) return; e.preventDefault(); z.classList.remove('over'); if (z.id === 'drop') return readFile(e.dataTransfer.files[0]); if (drag) { buyer(drag).stage = z.dataset.stage; save(); draw(); } });
-addEventListener('hashchange', () => { draw(); scrollTo(0, 0); $('#main').focus(); });
+addEventListener('hashchange', () => { draw(); if (tourOpen()) return; scrollTo(0, 0); $('#main').focus(); });
 addEventListener('storage', e => { if (e.key === KEY && e.newValue) { S = { ...blank(), ...JSON.parse(e.newValue) }; draw(); } });
 addEventListener('beforeunload', e => { if (sending || job) e.preventDefault(); });
-draw(); ping(); setInterval(ping, 20000); setInterval(readReplies, 300000);
+draw(); firstTour(); ping(); setInterval(ping, 20000); setInterval(readReplies, 300000);

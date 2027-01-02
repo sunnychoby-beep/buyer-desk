@@ -9,6 +9,8 @@ Social accounts are not connected yet. Posts are approved here, then copied and 
 
 Open it: https://sunnychoby-beep.github.io/buyer-desk/
 
+A tutorial starts on the first visit. Press **How to use** at the top to see it again.
+
 ## What runs where
 
 - **The page** is hosted on GitHub Pages. Buyers, emails and settings stay in the browser you use. Nothing is stored on GitHub.

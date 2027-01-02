@@ -1,6 +1,6 @@
 // Inbound (profile, posts, accounts, product page, enquiries), replies, quotations and orders.
-import { S, ui, job, $, $$, esc, save, toast, many, when, buyer, draw, dialog, confirmBox, download, head, empty, jobBox, runJob, ready, ping, how, addBuyer, companyBox, inp, canMail, DAY } from './app.js?v=4';
-import { uid, safeUrl, validEmail, COUNTRIES } from './lib.js?v=4';
+import { S, ui, job, $, $$, esc, save, toast, many, when, buyer, draw, dialog, confirmBox, download, head, empty, jobBox, runJob, ready, ping, how, addBuyer, companyBox, inp, canMail, DAY } from './app.js?v=5';
+import { uid, safeUrl, validEmail, COUNTRIES } from './lib.js?v=5';
 
 const ymd = t => { const d = new Date(t); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
 const at = s => s ? new Date(s + 'T00:00').getTime() : 0;

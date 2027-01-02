@@ -12,7 +12,7 @@ PORT = int(os.environ.get("BUYERDESK_PORT", "8770"))
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ORIGINS = {"https://sunnychoby-beep.github.io", f"http://127.0.0.1:{PORT}", f"http://localhost:{PORT}"}
 HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
-PUBLIC_FILES = {"/", "/index.html", "/app.js", "/lib.js", "/more.js", "/style.css"}
+PUBLIC_FILES = {"/", "/index.html", "/app.js", "/lib.js", "/more.js", "/tour.js", "/style.css"}
 WORK = tempfile.mkdtemp(prefix="buyerdesk-")
 JOBS, LOCK = {}, threading.Lock()
 EMAIL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._%+\-]{0,63}@[A-Za-z0-9](?:[A-Za-z0-9\-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,24}")
