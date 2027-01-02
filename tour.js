@@ -34,7 +34,7 @@ const go = h => new Promise(ok => { if ((location.hash.slice(1) || 'today') === 
 
 function open() {
   root = document.createElement('div'); root.id = 'tour';
-  root.innerHTML = '<i></i><i></i><i></i><i></i><div class="ring"></div><section role="dialog" aria-modal="true" aria-labelledby="tourh" tabindex="-1"></section>';
+  root.innerHTML = '<i></i><div class="ring"></div><section role="dialog" aria-modal="true" aria-labelledby="tourh" tabindex="-1"></section>';
   document.body.append(root); lastFocus = document.activeElement;
   for (const e of document.body.children) if (e !== root && !/^(SCRIPT|NOSCRIPT)$/.test(e.tagName)) e.inert = true;
   root.addEventListener('click', e => { const k = e.target.closest('[data-tour]')?.dataset.tour; if (k) ({ next: () => move(1), back: () => move(-1), skip: close, all: () => { only = null; at = 1; show(); }, page: () => { only = pageSteps(back); at = only[0]; show(); }, find: () => { back = 'find'; close(); } })[k](); });
@@ -59,10 +59,9 @@ async function show(again) {
 }
 function place() {
   if (!root || at < 0) return;
-  const W = innerWidth, H = innerHeight, box = root.querySelector('section'), ring = root.querySelector('.ring'), sides = root.querySelectorAll('i'), e = target(), small = W < 760, gap = 14;
-  const cut = (i, l, t, w, h) => { sides[i].style.cssText = `left:${l}px;top:${t}px;width:${Math.max(0, w)}px;height:${Math.max(0, h)}px`; };
+  const W = innerWidth, H = innerHeight, box = root.querySelector('section'), ring = root.querySelector('.ring'), veil = root.querySelector('i'), e = target(), small = W < 760, gap = 14;
   const bw = box.offsetWidth, bh = box.offsetHeight;
-  if (!e) { cut(0, 0, 0, W, H); [1, 2, 3].forEach(i => cut(i, 0, 0, 0, 0)); ring.style.display = 'none'; box.style.left = `${(W - bw) / 2}px`; box.style.top = `${Math.max(12, (H - bh) / 2)}px`; return; }
+  if (!e) { veil.style.clipPath = ''; ring.style.display = 'none'; box.style.left = `${(W - bw) / 2}px`; box.style.top = `${Math.max(12, (H - bh) / 2)}px`; return; }
   const r = e.getBoundingClientRect(), l = Math.max(4, Math.round(r.left) - 7), t = Math.max(4, Math.round(r.top) - 7), right = Math.min(W - 4, Math.round(r.right) + 7); let bottom = Math.min(H - 4, Math.round(r.bottom) + 7), x, y;
   if (small) { x = (W - bw) / 2; y = H - bh - 12; bottom = Math.round(Math.max(t + 40, Math.min(bottom, y - gap))); }
   else if (W - right > bw + gap * 2) { x = right + gap; y = t; }
@@ -70,7 +69,8 @@ function place() {
   else if (H - bottom < bh + gap * 2 && t > bh + gap * 2) { y = t - bh - gap; x = l + (right - l - bw) / 2; }
   else { bottom = Math.round(Math.max(t + 60, Math.min(bottom, H - bh - gap * 2))); y = bottom + gap; x = l + (right - l - bw) / 2; }
   box.style.left = `${Math.max(12, Math.min(W - bw - 12, x))}px`; box.style.top = `${Math.max(12, Math.min(H - bh - 12, y))}px`;
-  cut(0, 0, 0, W, t); cut(1, 0, bottom, W, H - bottom); cut(2, 0, t, l, bottom - t); cut(3, right, t, W - right, bottom - t);
+  // One blurred sheet with a rounded hole in it.
+  const c = 12; veil.style.clipPath = `path(evenodd, "M0 0H${W}V${H}H0Z M${l + c} ${t}H${right - c}A${c} ${c} 0 0 1 ${right} ${t + c}V${bottom - c}A${c} ${c} 0 0 1 ${right - c} ${bottom}H${l + c}A${c} ${c} 0 0 1 ${l} ${bottom - c}V${t + c}A${c} ${c} 0 0 1 ${l + c} ${t}Z")`;
   ring.style.cssText = `left:${l}px;top:${t}px;width:${right - l}px;height:${bottom - t}px`;
 }
 function keys(e) { if (e.key === 'Escape') close(); else if (e.key === 'ArrowRight' && at > 0 && at < STEPS.length - 1) move(1); else if (e.key === 'ArrowLeft' && at > 1) move(-1); else return; e.preventDefault(); }
