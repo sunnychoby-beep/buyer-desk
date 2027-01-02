@@ -1,6 +1,11 @@
 # Buyer Desk
 
-Find overseas buyers, write a personal email to each one, and follow every reply to an order.
+One place for an exporter's outbound and inbound work.
+
+- **Outbound:** find buyers, emails you tick and send, replies, quotations, samples and orders.
+- **Inbound:** company profile, posts, social accounts, product page, enquiries.
+
+Social accounts are not connected yet. Posts are approved here, then copied and published by hand.
 
 Open it: https://sunnychoby-beep.github.io/buyer-desk/
 

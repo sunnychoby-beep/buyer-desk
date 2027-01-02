@@ -28,3 +28,7 @@ Opens are a close guess. Some email apps load images by themselves, and others b
 ## Email checking
 
 Create an API key at https://www.reoon.com and paste it into Settings. It is used through the engine on your computer. Without it, Buyer Desk checks only that the domain can receive email.
+
+## Email finder (Hunter)
+
+Optional. Create a key at https://hunter.io and paste it under Settings, Email finder. It is used through the engine on your computer when Claude finds no published address. It needs the company's website.
