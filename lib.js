@@ -121,6 +121,31 @@ export function rowsToBuyers(rows, map, country) {
   return seen;
 }
 
+// ---------- Map search ----------
+// Words that say nothing about the product on their own. They only count next to a real product word.
+const WEAK = new Set('from with and the for of products product quality indian india export exports parts part spare spares supplies supply equipment goods items material materials accessories tools machine machines machinery fresh frozen organic natural pure premium fine raw dry handmade steel'.split(' '));
+// Shops the map already labels by what they sell.
+const SHOPS = [[/\b(auto|car|vehicle|automotive)\b.*\b(parts?|spares?|accessor\w*)\b/, 'shop', 'car_parts'], [/\b(motor ?cycle|bike|two wheeler)\b.*\b(parts?|spares?)\b/, 'shop', 'motorcycle'], [/\bt[iy]res?\b/, 'shop', 'tyres'], [/\bglass\b(?!ware)/, 'shop|craft', 'glaziery|glazier'], [/\b(fabric|textile|cloth)s?\b/, 'shop', 'fabric'], [/\b(garment|apparel|clothing|t-?shirt)s?\b/, 'shop', 'clothes'], [/\bfurniture\b/, 'shop', 'furniture'], [/\b(carpet|rug)s?\b/, 'shop', 'carpet'], [/\btiles?\b/, 'shop', 'tiles|flooring'], [/\bspices?\b/, 'shop', 'spices'], [/\btea\b/, 'shop', 'tea'], [/\bjewel\w*/, 'shop', 'jewelry'], [/\b(shoe|footwear)s?\b/, 'shop', 'shoes'], [/\bhardware\b/, 'shop', 'hardware|doityourself'], [/\b(fertili[sz]er|seed|pesticide)s?\b/, 'shop', 'agrarian']];
+const NOT_TRADE = /^(government|political_party|ngo|association|charity|religion|diplomatic|educational_institution|university|research|foundation|union|quango|administrative|visa|employment_agency|lawyer|notary|accountant|tax_advisor|insurance|financial|financial_advisor|estate_agent|newspaper|telecommunication|coworking|travel_agent|medical|therapist|vacant|no|optician|hairdresser|beauty|massage|tattoo|laundry|dry_cleaning|funeral_directors|ticket|lottery|bookmaker|money_lender|pawnbroker|photo_studio)$/;
+const OFFICIAL = /\b(ministry|department|dept|municipal\w*|county|embassy|consulate|parliament|commission|authority|court|police|party|church|mosque|temple|school|college|university|hospital|clinic|association|society|union|foundation|ngo)\b/i;
+export function mapPlan(product) {
+  const p = String(product).toLowerCase(), words = [...new Set(p.split(/[^\p{L}]+/u))].filter(w => w.length > 2 && !WEAK.has(w)).map(w => /(ch|sh|x|ss)es$/.test(w) ? w.slice(0, -2) : /[^s]s$/.test(w) ? w.slice(0, -1) : w).slice(0, 4);
+  return { words, tags: SHOPS.filter(x => x[0].test(p)).map(x => [x[1], x[2]]) };
+}
+export function mapQuery(product, country) {
+  const { words, tags } = mapPlan(product), rows = tags.map(([k, v]) => k.split('|').map(k => `nwr["name"]["${k}"~"^(${v})$"](area.a);`).join(''));
+  if (words.length) rows.push(`nwr["name"~"(^|[^a-z])(${words.join('|')})(s|es)?([^a-z]|$)",i][~"^(shop|office|craft|industrial|wholesale)$"~"."](area.a);`);
+  return rows.length ? `[out:json][timeout:50];area["name:en"="${country}"]["admin_level"="2"]->.a;(${rows.join('')});out center tags 400;` : '';
+}
+// 0 means leave it out. Higher means a closer match.
+export function mapScore(t, product) {
+  const { words, tags } = mapPlan(product), name = `${t['name:en'] || ''} ${t.name || ''}`.toLowerCase(), kinds = ['shop', 'office', 'craft', 'industrial', 'wholesale'].map(k => t[k]).filter(Boolean);
+  if (!name.trim() || name.length > 90 || !kinds.length || OFFICIAL.test(name) || kinds.some(k => NOT_TRADE.test(k)) || t.disused === 'yes' || t.abandoned === 'yes') return 0;
+  const hit = words.filter(w => new RegExp(`(^|[^\\p{L}])${w}(s|es)?([^\\p{L}]|$)`, 'u').test(name)).length, shop = tags.some(([k, v]) => k.split('|').some(k => new RegExp(`^(${v})$`).test(t[k] || '')));
+  if (!shop && (!hit || words.length > 1 && hit < words.length && !t.wholesale && !/^(company|yes)$/.test(t.office || '') && !t.craft && !t.industrial && t.shop !== 'wholesale' && t.shop !== 'trade')) return 0;
+  return (shop ? 4 : 0) + hit * 2 + (t.wholesale || ['wholesale', 'trade'].includes(t.shop) ? 3 : 0) + (t.email || t['contact:email'] ? 3 : 0) + (t.website || t['contact:website'] ? 2 : 0) + (t.phone || t['contact:phone'] ? 1 : 0);
+}
+
 // ---------- Emails ----------
 export function signature(me) { return ['Regards,', me.name, me.company, me.website, me.address].filter(Boolean).join('\n'); }
 export function fullBody(m, me) { return `${m.body.trim()}\n\n${signature(me)}\n\nIf this is not relevant, reply "no" and I will not write again.`; }

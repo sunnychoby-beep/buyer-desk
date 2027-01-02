@@ -1,5 +1,5 @@
-import { TYPES, STAGES, COUNTRIES, STRICT, FIELDS, DAY, uid, esc, safeUrl, validEmail, domain, isKnown, parseCSV, parseXLSX, guessColumns, headerRow, rowsToBuyers, signature, fullBody, plainMail, rawMail, counts, dueMails } from './lib.js?v=2';
-import { MP, MA, MF, mInput, mChange, outboundHome, inboundHome, inboundCard, inboundTodo, waiting, newEnquiries, postsDue, checkList, risks } from './more.js?v=2';
+import { TYPES, STAGES, COUNTRIES, STRICT, FIELDS, DAY, uid, esc, safeUrl, validEmail, domain, isKnown, parseCSV, parseXLSX, guessColumns, headerRow, rowsToBuyers, signature, fullBody, plainMail, rawMail, counts, dueMails, mapQuery, mapScore } from './lib.js?v=4';
+import { MP, MA, MF, mInput, mChange, outboundHome, inboundHome, inboundCard, inboundTodo, waiting, newEnquiries, postsDue, checkList, risks } from './more.js?v=4';
 export { S, ui, job, $, $$, esc, save, toast, many, when, buyer, draw, dialog, confirmBox, download, head, empty, jobBox, runJob, ready, ping, how, addBuyer, companyBox, inp, canMail, engine, api, DAY, box };
 
 const KEY = 'buyerdesk.v1', ENGINE = location.hostname === '127.0.0.1' ? '' : 'http://127.0.0.1:8770';
@@ -91,14 +91,13 @@ async function findBuyers() {
 }
 async function mapSearch() {
   const { product } = S.me, { country } = S.last; ui.batch = [];
-  const words = product.toLowerCase().split(/[^\p{L}]+/u).filter(w => w.length > 3 && !['from', 'with', 'products', 'quality', 'indian', 'india'].includes(w)).map(w => w.replace(/(es|s)$/, '')).slice(0, 4);
-  if (!words.length) return toast('Use a simpler product name for the map search.');
+  const q = mapQuery(product, country); if (!q) return toast('Use a more exact product name for the map search.');
   job = { kind: `Searching the map of ${country}`, steps: ['Asking OpenStreetMap'] }; draw();
   try {
-    const q = `[out:json][timeout:50];area["name:en"="${country}"]["admin_level"="2"]->.a;(nwr["name"~"${words.join('|')}",i][~"^(shop|office|craft|industrial|wholesale)$"~"."](area.a););out center tags 60;`;
     const r = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: new URLSearchParams({ data: q }) });
     if (!r.ok) throw Error('The free map service is busy. Try again in a minute.');
-    for (const { tags: t } of (await r.json()).elements) {
+    const best = (await r.json()).elements.map(x => ({ tags: x.tags, n: mapScore(x.tags, product) })).filter(x => x.n).sort((a, b) => b.n - a.n);
+    for (const { tags: t } of best) {
       const name = t['name:en'] || t.name; if (!name || ui.batch.length >= S.last.count) continue;
       const mail = t.email || t['contact:email'] || '', b = addBuyer({ company: name, country, city: t['addr:city'] || '', website: t.website || t['contact:website'], email: mail.split(';')[0].trim(), phone: t.phone || t['contact:phone'], type: t.shop === 'wholesale' || t.wholesale ? 'Wholesaler' : '' }, 'Map');
       if (b) ui.batch.push(b.id);
